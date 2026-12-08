@@ -7,7 +7,7 @@ const empty={name:"",description:"",category:"Clothing",price:"",oldPrice:"",ima
 export default function AdminPage(){
  const {data:session,status}=useSession();const router=useRouter();const [products,setProducts]=useState<any[]>([]);const [form,setForm]=useState(empty);const [error,setError]=useState("");const [busy,setBusy]=useState(false);
  async function load(){const r=await fetch("/api/admin/products");const d=await r.json();if(!r.ok){setError(d.error||"Admin access required.");return;}setProducts(d.products||[]);}
- useEffect(()=>{if(status==="authenticated"&&session.user.role==="ADMIN")load();},[status,session]);
+ useEffect(()=>{if(status==="authenticated"&&session?.user?.role==="ADMIN")load();},[status,session]);
  async function add(e:FormEvent){e.preventDefault();setBusy(true);setError("");const r=await fetch("/api/admin/products",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form,price:Number(form.price),oldPrice:form.oldPrice?Number(form.oldPrice):null,stock:Number(form.stock)})});const d=await r.json();setBusy(false);if(!r.ok){setError(d.error||"Could not save product.");return;}setForm(empty);load();}
  async function remove(id:string){if(!confirm("Hide this product from the store?"))return;const r=await fetch("/api/admin/products/"+id,{method:"DELETE"});if(r.ok)load();else setError("Could not update product.");}
  if(status==="loading")return <main className="account-shell">Loading dashboard…</main>;
