@@ -69,7 +69,7 @@ Deploy the repository to Vercel or another Node.js host. Configure the environme
 
 - Add all production environment variables in the hosting dashboard.
 - Run migrations and seed products in the production database.
-- Register the admin account only after setting `ADMIN_EMAILS`.
+- Promote the verified owner account to `ADMIN` manually in Neon; never use an unverified public email to assign admin privileges.
 - Configure the Paystack webhook and test success, failure, duplicate callback and stock edge cases.
 - Replace sample products/images, confirm shipping charges and delivery coverage, and publish contact/returns/privacy terms.
 - Use Paystack live credentials only after test-mode verification and account approval.
