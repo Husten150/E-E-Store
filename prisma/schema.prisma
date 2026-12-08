@@ -7,9 +7,24 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum UserRole { CUSTOMER ADMIN }
-enum OrderStatus { PENDING PAID PROCESSING SHIPPED DELIVERED CANCELLED FAILED }
-enum PaymentStatus { PENDING SUCCESS FAILED }
+enum UserRole {
+  CUSTOMER
+  ADMIN
+}
+enum OrderStatus {
+  PENDING
+  PAID
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  FAILED
+}
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
 
 model User {
   id           String   @id @default(cuid())
