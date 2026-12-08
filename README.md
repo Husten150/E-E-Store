@@ -1,21 +1,75 @@
 # E & E Kiddies Store
 
-A bright, responsive kids' shopping storefront built with Next.js and TypeScript.
-
-## Getting started
-
-```bash
-npm install
-npm run dev
-```
-
-Open http://localhost:3000.
+A responsive kids' marketplace built with Next.js 15, TypeScript, Prisma, Neon PostgreSQL, Auth.js credentials authentication and Paystack.
 
 ## Features
-- Responsive marketplace-style storefront
-- Product search and category filters
-- Product cards with sale pricing
-- Wishlist and shopping cart interactions
-- Mobile-friendly navigation
 
-This is a frontend starter. Connect a database, authentication provider, inventory service and payment gateway before accepting real orders.
+- Responsive storefront with search, categories, product cards, wishlist and shopping bag.
+- Customer registration and secure password hashing.
+- Sign-in sessions and customer order history.
+- Admin-only product creation and product visibility/stock management.
+- Order tracking with admin fulfilment status updates.
+- Paystack NGN checkout, server-side transaction verification and signed webhook handling.
+- Server-side stock checks and transactional inventory reservation.
+
+## Local setup
+
+1. Install Node.js 20+ and dependencies:
+
+   ```bash
+   npm install
+   ```
+
+2. Create a Neon PostgreSQL project and copy its pooled or direct connection string into `.env` as `DATABASE_URL`. Keep the connection string private.
+
+3. Copy `.env.example` to `.env` and set:
+   - `DATABASE_URL`
+   - `NEXTAUTH_SECRET` (generate a long random secret)
+   - `NEXTAUTH_URL=http://localhost:3000`
+   - `PAYSTACK_SECRET_KEY` (start with a Paystack test secret key)
+   - `ADMIN_EMAILS` (comma-separated; set this before registering admin accounts)
+
+4. Create the database tables and load the starter catalogue:
+
+   ```bash
+   npx prisma migrate dev --name init
+   npm run db:seed
+   ```
+
+5. Start the app:
+
+   ```bash
+   npm run dev
+   ```
+
+## Admin setup
+
+Add the intended administrator email address to `ADMIN_EMAILS` before that person registers. Registration assigns the ADMIN role to matching addresses. Then sign up using that email and password.
+
+- Product dashboard: `/admin`
+- Order fulfilment: `/admin/orders`
+- Customer order history: `/account/orders`
+
+Never expose admin credentials or database secrets in browser code.
+
+## Paystack setup
+
+- Add the Paystack **secret** key to `PAYSTACK_SECRET_KEY` in the hosting provider's environment variables. Do not prefix it with `NEXT_PUBLIC_`.
+- Configure the Paystack webhook URL as `https://YOUR_DOMAIN/api/payments/webhook`.
+- Use Paystack test keys and test transactions first. Switch to live keys only after your Paystack business account is approved and end-to-end testing is complete.
+- The server verifies the transaction reference, successful status, NGN currency and exact expected amount before marking an order paid. The webhook signature is checked with HMAC SHA-512.
+
+## Deployment
+
+Deploy the repository to Vercel or another Node.js host. Configure the environment variables above, then run `npx prisma migrate deploy` against the production Neon database. Run `npm run db:seed` once if you want the starter catalogue.
+
+## Important launch checklist
+
+- Add all production environment variables in the hosting dashboard.
+- Run migrations and seed products in the production database.
+- Register the admin account only after setting `ADMIN_EMAILS`.
+- Configure the Paystack webhook and test success, failure, duplicate callback and stock edge cases.
+- Replace sample products/images, confirm shipping charges and delivery coverage, and publish contact/returns/privacy terms.
+- Use Paystack live credentials only after test-mode verification and account approval.
+
+This project is a marketplace implementation that still requires your live Neon and Paystack credentials, domain configuration, operational policies and end-to-end production testing before accepting real customer payments.
