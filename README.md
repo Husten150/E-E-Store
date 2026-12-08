@@ -27,8 +27,7 @@ A responsive kids' marketplace built with Next.js 15, TypeScript, Prisma, Neon P
    - `NEXTAUTH_SECRET` (generate a long random secret)
    - `NEXTAUTH_URL=http://localhost:3000`
    - `PAYSTACK_SECRET_KEY` (start with a Paystack test secret key)
-   - `ADMIN_EMAILS` (comma-separated; set this before registering admin accounts)
-
+   
 4. Create the database tables and load the starter catalogue:
 
    ```bash
@@ -44,13 +43,16 @@ A responsive kids' marketplace built with Next.js 15, TypeScript, Prisma, Neon P
 
 ## Admin setup
 
-Add the intended administrator email address to `ADMIN_EMAILS` before that person registers. Registration assigns the ADMIN role to matching addresses. Then sign up using that email and password.
+Register the intended administrator as a normal customer first. Then, from the authenticated Neon SQL Editor, promote only the verified owner account with this SQL:
 
 - Product dashboard: `/admin`
 - Order fulfilment: `/admin/orders`
 - Customer order history: `/account/orders`
 
-Never expose admin credentials or database secrets in browser code.
+```sql
+UPDATE "User" SET "role" = 'ADMIN' WHERE "email" = 'owner@example.com';
+```
+Replace the email with the exact account address you control. Public registration never grants administrator privileges automatically. Never expose admin credentials or database secrets in browser code.
 
 ## Paystack setup
 
