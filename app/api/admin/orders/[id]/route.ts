@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { isAdmin } from "@/lib/admin";
 
-const schema = z.object({ status: z.enum(["PROCESSING","SHIPPED","DELIVERED","CANCELLED"]) });
+const schema = z.object({ status: z.enum(["PROCESSING","SHIPPED","DELIVERED"]) });
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   if (!(await isAdmin())) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const { id } = await context.params;
