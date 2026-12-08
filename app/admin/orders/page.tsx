@@ -1,0 +1,14 @@
+"use client";
+import { useEffect,useState } from "react";
+import Link from "next/link";
+import { useSession } from "next-auth/react";
+const money=(n:number)=>"₦"+n.toLocaleString("en-NG");
+export default function AdminOrdersPage(){
+ const {data:session,status}=useSession();const [orders,setOrders]=useState<any[]>([]);const [error,setError]=useState("");
+ async function load(){const r=await fetch("/api/orders");const d=await r.json();if(!r.ok){setError(d.error||"Unable to load orders.");return;}setOrders(d.orders||[]);}
+ useEffect(()=>{if(status==="authenticated"&&session.user.role==="ADMIN")load();},[status,session]);
+ async function update(id:string,next:string){const r=await fetch("/api/admin/orders/"+id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:next})});const d=await r.json();if(!r.ok){setError(d.error||"Could not update order.");return;}load();}
+ if(status==="loading")return <main className="account-shell">Loading orders…</main>;
+ if(!session||session.user.role!=="ADMIN")return <main className="account-shell"><section className="account-card"><h1>Admin access required</h1><Link className="account-submit link-button" href="/login">Sign in</Link></section></main>;
+ return <main className="admin-shell"><header className="orders-header"><Link className="account-brand" href="/">E<span>&</span>E <small>KIDDIES STORE</small></Link><div><Link href="/admin">Products</Link><Link href="/account/orders">My account</Link></div></header><section className="admin-content"><span className="account-kicker">FULFILMENT CENTRE</span><h1>Order tracking</h1><p>Review customer orders and update delivery progress.</p>{error&&<div className="form-error">{error}</div>}{orders.map(order=><article className="order-card" key={order.id}><div className="order-card-head"><div><small>{order.orderNumber}</small><b>{order.user?.name||"Customer"} · {order.user?.email}</b></div><span className={"status-pill "+order.status.toLowerCase()}>{order.status}</span></div><p className="tracking-meta">{order.phone} · {order.address}, {order.city}, {order.state}</p>{order.items.map((item:any)=><div className="order-product" key={item.id}><img src={item.productImage} alt=""/><span>{item.productName} <small>Qty: {item.quantity}</small></span><b>{money(item.lineTotal)}</b></div>)}<div className="order-card-foot"><span>Payment: {order.paymentStatus} · {new Date(order.createdAt).toLocaleString("en-NG")}</span><b>{money(order.total)}</b></div><div className="tracking-actions"><label>Update delivery status <select value={order.status} onChange={e=>update(order.id,e.target.value)}><option value="PAID">Paid / awaiting processing</option><option value="PROCESSING">Processing</option><option value="SHIPPED">Shipped</option><option value="DELIVERED">Delivered</option><option value="CANCELLED">Cancelled</option></select></label></div></article>)}</section></main>;
+}
