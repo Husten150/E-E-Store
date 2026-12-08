@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight, Baby, BadgePercent, Check, ChevronDown, ChevronRight, Clock3,
   Heart, Menu, Minus, Plus, Search, ShieldCheck, ShoppingBag, ShoppingCart,
@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 
 type Product = {
-  id: number; name: string; category: string; price: number; oldPrice?: number;
+  id: string | number; name: string; category: string; price: number; oldPrice?: number;
   rating: number; reviews: number; image: string; tag?: string; color: string;
 };
 
@@ -35,27 +35,27 @@ const categories = [
 const money = (amount: number) => "₦" + amount.toLocaleString("en-NG");
 
 export default function Home() {
-  const [category, setCategory] = useState("All goodies");
+  const [catalogue, setCatalogue] = useState<Product[]>(products);\n  const [category, setCategory] = useState("All goodies");
   const [query, setQuery] = useState("");
-  const [cart, setCart] = useState<Record<number, number>>({});
-  const [wishlist, setWishlist] = useState<number[]>([]);
+  const [cart, setCart] = useState<Record<string, number>>({});
+  const [wishlist, setWishlist] = useState<(string | number)[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notice, setNotice] = useState("");
 
-  const visibleProducts = useMemo(() => products.filter((p) =>
+  useEffect(() => {\n    try { const saved = JSON.parse(localStorage.getItem("ee-kiddies-cart") || "{}"); setCart(saved); } catch {}\n    fetch("/api/products").then(r => r.json()).then(data => { if (Array.isArray(data.products) && data.products.length) setCatalogue(data.products.map((p: any) => ({ id:p.id, name:p.name, category:p.category, price:p.price, oldPrice:p.oldPrice, rating:p.rating ?? 5, reviews:p.reviews ?? 0, image:p.image, tag:p.tag, color:p.color ?? "#fce8df" }))); }).catch(() => {});\n  }, []);\n  useEffect(() => { localStorage.setItem("ee-kiddies-cart", JSON.stringify(cart)); }, [cart]);\n\n  const visibleProducts = useMemo(() => catalogue.filter((p) =>
     (category === "All goodies" || p.category === category) &&
     p.name.toLowerCase().includes(query.toLowerCase())
-  ), [category, query]);
+  ), [catalogue, category, query]);
 
   const cartCount = Object.values(cart).reduce((sum, n) => sum + n, 0);
-  const cartTotal = products.reduce((sum, p) => sum + p.price * (cart[p.id] || 0), 0);
+  const cartTotal = catalogue.reduce((sum, p) => sum + p.price * (cart[String(p.id)] || 0), 0);
   const addToCart = (id: number) => {
-    setCart((current) => ({ ...current, [id]: (current[id] || 0) + 1 }));
+    setCart((current) => ({ ...current, [String(id)]: (current[String(id)] || 0) + 1 }));
     setNotice("Added to your bag!");
     window.setTimeout(() => setNotice(""), 2200);
   };
-  const toggleWish = (id: number) => setWishlist((current) => current.includes(id) ? current.filter((x) => x !== id) : [...current, id]);
+  const toggleWish = (id: string | number) => setWishlist((current) => current.includes(id) ? current.filter((x) => x !== id) : [...current, id]);
 
   return (
     <main>
@@ -65,7 +65,7 @@ export default function Home() {
         <div className="search-wrap"><Search size={19}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search for cute outfits, toys, shoes..." aria-label="Search products"/><button onClick={() => setCategory("All goodies")}>Search</button></div>
         <div className="header-actions">
           <button className="icon-action wishlist-head" onClick={() => setNotice(wishlist.length ? wishlist.length + " item(s) in your wishlist" : "Your wishlist is waiting for a little love")}><Heart/><span>Wishlist</span><i>{wishlist.length}</i></button>
-          <button className="icon-action cart-head" onClick={() => setCartOpen(true)}><ShoppingBag/><span>My bag</span><i>{cartCount}</i></button>
+          <button className="icon-action" onClick={() => { window.location.href = "/account/orders"; }}><ShoppingBag/><span>Account</span></button>\n          <button className="icon-action cart-head" onClick={() => setCartOpen(true)}><ShoppingBag/><span>My bag</span><i>{cartCount}</i></button>
           <button className="mobile-menu" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Toggle menu">{mobileOpen ? <X/> : <Menu/>}</button>
         </div>
       </header>
@@ -93,7 +93,7 @@ export default function Home() {
       <footer className="footer"><div className="footer-main"><div className="footer-brand"><a className="brand" href="#"><span className="brand-mark">E<span>&</span>E</span><span className="brand-copy">kiddies <b>STORE</b></span></a><p>For every tiny trendsetter, curious explorer and little dreamer. Here's to making childhood even more colourful.</p><div className="socials"><span>ig</span><span>f</span><span>♡</span></div></div><div><h4>LET'S EXPLORE</h4><a href="#shop">Shop all</a><a href="#shop" onClick={() => setCategory("Clothing")}>Clothing</a><a href="#shop" onClick={() => setCategory("Toys")}>Toys & play</a><a href="#shop" onClick={() => setCategory("Baby")}>Baby essentials</a></div><div><h4>HERE TO HELP</h4><a href="#shop">Contact us</a><a href="#shop">Delivery information</a><a href="#shop">Returns & exchanges</a><a href="#shop">FAQs</a></div><div className="footer-note"><span>THANK YOU FOR STOPPING BY!</span><div>♡</div><p>Sending a little happiness your way.</p></div></div><div className="footer-bottom"><span>© 2026 E & E Kiddies Store. Made with love for little ones.</span><span>Little styles. Big smiles. ♡</span></div></footer>
 
       {notice && <div className="toast"><Check size={17}/>{notice}<button onClick={() => setNotice("")}><X size={15}/></button></div>}
-      {cartOpen && <div className="drawer-backdrop" onClick={() => setCartOpen(false)}><aside className="cart-drawer" onClick={(e) => e.stopPropagation()}><div className="drawer-head"><div><span className="kicker">YOUR LITTLE FINDS</span><h2>Shopping bag ({cartCount})</h2></div><button onClick={() => setCartOpen(false)} aria-label="Close bag"><X/></button></div>{cartCount === 0 ? <div className="cart-empty"><ShoppingBag size={42}/><h3>Your bag is feeling lonely</h3><p>Let's fill it with a few lovely things!</p><button className="primary-btn" onClick={() => setCartOpen(false)}>Start exploring</button></div> : <><div className="cart-items">{products.filter((p) => cart[p.id]).map((p) => <div className="cart-item" key={p.id}><img src={p.image} alt={p.name}/><div className="cart-item-info"><b>{p.name}</b><strong>{money(p.price)}</strong><div className="quantity"><button onClick={() => setCart((c) => ({...c,[p.id]:Math.max(0,(c[p.id]||0)-1)}))}><Minus size={13}/></button><span>{cart[p.id]}</span><button onClick={() => addToCart(p.id)}><Plus size={13}/></button></div></div></div>)}</div><div className="cart-summary"><div><span>Subtotal</span><b>{money(cartTotal)}</b></div><small>Delivery fees are calculated at checkout.</small><button className="checkout-btn" onClick={() => setNotice("Checkout will be available when payments are connected.")}>Continue to checkout <ArrowRight size={17}/></button><button className="continue-btn" onClick={() => setCartOpen(false)}>Continue shopping</button></div></>}</aside></div>}
+      {cartOpen && <div className="drawer-backdrop" onClick={() => setCartOpen(false)}><aside className="cart-drawer" onClick={(e) => e.stopPropagation()}><div className="drawer-head"><div><span className="kicker">YOUR LITTLE FINDS</span><h2>Shopping bag ({cartCount})</h2></div><button onClick={() => setCartOpen(false)} aria-label="Close bag"><X/></button></div>{cartCount === 0 ? <div className="cart-empty"><ShoppingBag size={42}/><h3>Your bag is feeling lonely</h3><p>Let's fill it with a few lovely things!</p><button className="primary-btn" onClick={() => setCartOpen(false)}>Start exploring</button></div> : <><div className="cart-items">{catalogue.filter((p) => cart[String(p.id)]).map((p) => <div className="cart-item" key={p.id}><img src={p.image} alt={p.name}/><div className="cart-item-info"><b>{p.name}</b><strong>{money(p.price)}</strong><div className="quantity"><button onClick={() => setCart((c) => ({...c,[String(p.id)]:Math.max(0,(c[String(p.id)]||0)-1)}))}><Minus size={13}/></button><span>{cart[String(p.id)]}</span><button onClick={() => addToCart(p.id)}><Plus size={13}/></button></div></div></div>)}</div><div className="cart-summary"><div><span>Subtotal</span><b>{money(cartTotal)}</b></div><small>Delivery fees are calculated at checkout.</small><button className="checkout-btn" onClick={() => { window.location.href = "/checkout"; }}>Continue to checkout <ArrowRight size={17}/></button><button className="continue-btn" onClick={() => setCartOpen(false)}>Continue shopping</button></div></>}</aside></div>}
     </main>
   );
 }
