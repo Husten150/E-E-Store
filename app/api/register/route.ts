@@ -23,7 +23,9 @@ export async function POST(request: Request) {
       select: { id: true, name: true, email: true },
     });
     return NextResponse.json({ user }, { status: 201 });
-  } catch {
+  } catch (error) {
+    // Keep the detailed cause in server logs; never expose database details to the client.
+    console.error("[register] Account creation failed:", error);
     return NextResponse.json({ error: "Unable to create account right now." }, { status: 500 });
   }
 }
