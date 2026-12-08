@@ -18,9 +18,8 @@ export async function POST(request: Request) {
     if (await prisma.user.findUnique({ where: { email: normalizedEmail } })) {
       return NextResponse.json({ error: "An account with this email already exists." }, { status: 409 });
     }
-    const adminEmails = (process.env.ADMIN_EMAILS ?? "").split(",").map(v => v.trim().toLowerCase()).filter(Boolean);
     const user = await prisma.user.create({
-      data: { name, email: normalizedEmail, passwordHash: await hash(password, 12), role: adminEmails.includes(normalizedEmail) ? "ADMIN" : "CUSTOMER" },
+      data: { name, email: normalizedEmail, passwordHash: await hash(password, 12), role: "CUSTOMER" },
       select: { id: true, name: true, email: true },
     });
     return NextResponse.json({ user }, { status: 201 });
