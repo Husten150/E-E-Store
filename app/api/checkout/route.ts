@@ -22,10 +22,11 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: "Please provide valid delivery details and cart items." }, { status: 400 });
   const { items, ...shipping } = parsed.data;
   try {
-    const ids = [...new Set(items.map(item => item.productId))];
+    const quantityById = new Map<string, number>();
+    for (const item of items) quantityById.set(item.productId, (quantityById.get(item.productId) ?? 0) + item.quantity);
+    const ids = [...quantityById.keys()];
     const products = await prisma.product.findMany({ where: { id: { in: ids }, active: true } });
     if (products.length !== ids.length) return NextResponse.json({ error: "One or more products are no longer available." }, { status: 409 });
-    const quantityById = new Map(items.map(item => [item.productId, item.quantity]));
     for (const product of products) if (product.stock < (quantityById.get(product.id) ?? 0)) {
       return NextResponse.json({ error: product.name + " does not have enough stock." }, { status: 409 });
     }
