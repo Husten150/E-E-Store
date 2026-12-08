@@ -1,0 +1,19 @@
+"use client";
+import { FormEvent, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+
+type CartLine={id:number;quantity:number};
+const naira=(n:number)=>"₦"+n.toLocaleString("en-NG");
+export default function CheckoutPage(){
+ const {data:session,status}=useSession();const router=useRouter();
+ const [cart,setCart]=useState<CartLine[]>([]);const [products,setProducts]=useState<any[]>([]);const [error,setError]=useState("");const [busy,setBusy]=useState(false);
+ const [form,setForm]=useState({recipientName:"",phone:"",address:"",city:"",state:"",notes:""});
+ useEffect(()=>{try{const saved=JSON.parse(localStorage.getItem("ee-kiddies-cart")||"{}");setCart(Object.entries(saved).map(([id,quantity])=>({id:Number(id),quantity:Number(quantity)})).filter(x=>x.quantity>0));}catch{} fetch("/api/products").then(r=>r.json()).then(d=>setProducts(d.products||[])).catch(()=>{});},[]);
+ const lines=cart.map(line=>({line,product:products.find(p=>p.id===String(line.id)||p.id===line.id)})).filter(x=>x.product);
+ const total=lines.reduce((sum,x)=>sum+x.product.price*x.line.quantity,0)+2500;
+ async function submit(e:FormEvent){e.preventDefault();if(!session){router.push("/login?callbackUrl=/checkout");return;}if(!lines.length){setError("Your shopping bag is empty. Add products before checkout.");return;}setBusy(true);setError("");const response=await fetch("/api/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form,items:lines.map(x=>({productId:String(x.product.id),quantity:x.line.quantity}))})});const data=await response.json();if(!response.ok){setError(data.error||"Checkout failed.");setBusy(false);return;}window.location.href=data.authorizationUrl;}
+ if(status==="loading")return <main className="account-shell"><p>Loading checkout…</p></main>;
+ return <main className="checkout-shell"><div className="checkout-top"><Link href="/">← E & E Kiddies Store</Link><span>SECURE CHECKOUT</span></div><div className="checkout-grid"><section className="checkout-panel"><span className="account-kicker">DELIVERY DETAILS</span><h1>Where should we deliver?</h1><form onSubmit={submit}><div className="checkout-fields"><label>Recipient's full name<input required value={form.recipientName} onChange={e=>setForm({...form,recipientName:e.target.value})}/></label><label>Phone number<input required value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})}/></label><label className="field-wide">Street address<input required value={form.address} onChange={e=>setForm({...form,address:e.target.value})}/></label><label>City<input required value={form.city} onChange={e=>setForm({...form,city:e.target.value})}/></label><label>State<input required value={form.state} onChange={e=>setForm({...form,state:e.target.value})}/></label><label className="field-wide">Delivery notes (optional)<textarea value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})}/></label></div>{error&&<div className="form-error">{error}</div>}<button className="account-submit" disabled={busy}>{busy?"Connecting to Paystack…":"Pay securely with Paystack · "+naira(total)}</button><p className="secure-note">You will be redirected to Paystack's secure payment page. Your card details are never stored on this website.</p></form></section><aside className="checkout-panel order-summary"><h2>Your order</h2>{lines.map(({line,product})=><div className="summary-line" key={line.id}><span>{product.name} × {line.quantity}</span><b>{naira(product.price*line.quantity)}</b></div>)}{!lines.length&&<p>Your bag is empty or the product catalogue has not been seeded yet.</p>}<div className="summary-line"><span>Delivery</span><b>₦2,500</b></div><div className="summary-total"><span>Total</span><b>{naira(total)}</b></div><Link href="/">Continue shopping</Link></aside></div></main>;
+}
