@@ -17,6 +17,16 @@ export async function POST(request: Request) {
   });
   const payload = await response.json();
   const payment = payload.data;
+  if (response.ok && payload.status && payment?.status === "failed" && payment?.currency === "NGN" && payment?.amount === order.total * 100 && payment?.reference === reference) {
+    await prisma.$transaction(async tx => {
+      const changed = await tx.order.updateMany({ where: { id: order.id, paymentStatus: "PENDING" }, data: { paymentStatus: "FAILED", status: "FAILED" } });
+      if (changed.count === 1) {
+        const items = await tx.orderItem.findMany({ where: { orderId: order.id } });
+        for (const item of items) await tx.product.update({ where: { id: item.productId }, data: { stock: { increment: item.quantity } } });
+      }
+    });
+    return NextResponse.json({ error: "The payment was declined. Your order has been marked as failed." }, { status: 402 });
+  }
   if (!response.ok || !payload.status || payment?.status !== "success" || payment?.currency !== "NGN" || payment?.amount !== order.total * 100 || payment?.reference !== reference) {
     return NextResponse.json({ error: "Payment has not been confirmed. If you were charged, contact support with your order number." }, { status: 402 });
   }
