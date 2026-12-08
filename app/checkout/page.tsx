@@ -4,14 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 
-type CartLine={id:number;quantity:number};
+type CartLine={id:string;quantity:number};
 const naira=(n:number)=>"₦"+n.toLocaleString("en-NG");
 export default function CheckoutPage(){
  const {data:session,status}=useSession();const router=useRouter();
  const [cart,setCart]=useState<CartLine[]>([]);const [products,setProducts]=useState<any[]>([]);const [error,setError]=useState("");const [busy,setBusy]=useState(false);
  const [form,setForm]=useState({recipientName:"",phone:"",address:"",city:"",state:"",notes:""});
- useEffect(()=>{try{const saved=JSON.parse(localStorage.getItem("ee-kiddies-cart")||"{}");setCart(Object.entries(saved).map(([id,quantity])=>({id:Number(id),quantity:Number(quantity)})).filter(x=>x.quantity>0));}catch{} fetch("/api/products").then(r=>r.json()).then(d=>setProducts(d.products||[])).catch(()=>{});},[]);
- const lines=cart.map(line=>({line,product:products.find(p=>p.id===String(line.id)||p.id===line.id)})).filter(x=>x.product);
+ useEffect(()=>{try{const saved=JSON.parse(localStorage.getItem("ee-kiddies-cart")||"{}");setCart(Object.entries(saved).map(([id,quantity])=>({id,quantity:Number(quantity)})).filter(x=>x.quantity>0));}catch{} fetch("/api/products").then(r=>r.json()).then(d=>setProducts(d.products||[])).catch(()=>{});},[]);
+ const lines=cart.map(line=>({line,product:products.find(p=>p.id===line.id)})).filter(x=>x.product);
  const total=lines.reduce((sum,x)=>sum+x.product.price*x.line.quantity,0)+2500;
  async function submit(e:FormEvent){e.preventDefault();if(!session){router.push("/login?callbackUrl=/checkout");return;}if(!lines.length){setError("Your shopping bag is empty. Add products before checkout.");return;}setBusy(true);setError("");const response=await fetch("/api/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form,items:lines.map(x=>({productId:String(x.product.id),quantity:x.line.quantity}))})});const data=await response.json();if(!response.ok){setError(data.error||"Checkout failed.");setBusy(false);return;}window.location.href=data.authorizationUrl;}
  if(status==="loading")return <main className="account-shell"><p>Loading checkout…</p></main>;
