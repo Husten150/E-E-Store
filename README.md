@@ -20,10 +20,11 @@ A responsive kids' marketplace built with Next.js 15, TypeScript, Prisma, Neon P
    npm install
    ```
 
-2. Create a Neon PostgreSQL project and copy its pooled or direct connection string into `.env` as `DATABASE_URL`. Keep the connection string private.
+2. Create a Neon PostgreSQL project and copy the pooled connection string into `DATABASE_URL` and the direct (non-pooler) connection string into `DIRECT_URL`. Keep both private.
 
 3. Copy `.env.example` to `.env` and set:
-   - `DATABASE_URL`
+   - `DATABASE_URL` (Neon pooled connection)
+   - `DIRECT_URL` (Neon direct connection for Prisma migrations)
    - `NEXTAUTH_SECRET` (generate a long random secret)
    - `NEXTAUTH_URL=http://localhost:3000`
    - `PAYSTACK_SECRET_KEY` (start with a Paystack test secret key)
