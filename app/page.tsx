@@ -35,7 +35,8 @@ const categories = [
 const money = (amount: number) => "₦" + amount.toLocaleString("en-NG");
 
 export default function Home() {
-  const [catalogue, setCatalogue] = useState<Product[]>(products);\n  const [category, setCategory] = useState("All goodies");
+  const [catalogue, setCatalogue] = useState<Product[]>(products);
+  const [category, setCategory] = useState("All goodies");
   const [query, setQuery] = useState("");
   const [cart, setCart] = useState<Record<string, number>>({});
   const [wishlist, setWishlist] = useState<(string | number)[]>([]);
@@ -43,14 +44,20 @@ export default function Home() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notice, setNotice] = useState("");
 
-  useEffect(() => {\n    try { const saved = JSON.parse(localStorage.getItem("ee-kiddies-cart") || "{}"); setCart(saved); } catch {}\n    fetch("/api/products").then(r => r.json()).then(data => { if (Array.isArray(data.products) && data.products.length) setCatalogue(data.products.map((p: any) => ({ id:p.id, name:p.name, category:p.category, price:p.price, oldPrice:p.oldPrice, rating:p.rating ?? 5, reviews:p.reviews ?? 0, image:p.image, tag:p.tag, color:p.color ?? "#fce8df" }))); }).catch(() => {});\n  }, []);\n  useEffect(() => { localStorage.setItem("ee-kiddies-cart", JSON.stringify(cart)); }, [cart]);\n\n  const visibleProducts = useMemo(() => catalogue.filter((p) =>
+  useEffect(() => {
+    try { const saved = JSON.parse(localStorage.getItem("ee-kiddies-cart") || "{}"); setCart(saved); } catch {}
+    fetch("/api/products").then(r => r.json()).then(data => { if (Array.isArray(data.products) && data.products.length) setCatalogue(data.products.map((p: any) => ({ id:p.id, name:p.name, category:p.category, price:p.price, oldPrice:p.oldPrice, rating:p.rating ?? 5, reviews:p.reviews ?? 0, image:p.image, tag:p.tag, color:p.color ?? "#fce8df" }))); }).catch(() => {});
+  }, []);
+  useEffect(() => { localStorage.setItem("ee-kiddies-cart", JSON.stringify(cart)); }, [cart]);
+
+  const visibleProducts = useMemo(() => catalogue.filter((p) =>
     (category === "All goodies" || p.category === category) &&
     p.name.toLowerCase().includes(query.toLowerCase())
   ), [catalogue, category, query]);
 
   const cartCount = Object.values(cart).reduce((sum, n) => sum + n, 0);
   const cartTotal = catalogue.reduce((sum, p) => sum + p.price * (cart[String(p.id)] || 0), 0);
-  const addToCart = (id: number) => {
+  const addToCart = (id: string | number) => {
     setCart((current) => ({ ...current, [String(id)]: (current[String(id)] || 0) + 1 }));
     setNotice("Added to your bag!");
     window.setTimeout(() => setNotice(""), 2200);
@@ -65,7 +72,8 @@ export default function Home() {
         <div className="search-wrap"><Search size={19}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search for cute outfits, toys, shoes..." aria-label="Search products"/><button onClick={() => setCategory("All goodies")}>Search</button></div>
         <div className="header-actions">
           <button className="icon-action wishlist-head" onClick={() => setNotice(wishlist.length ? wishlist.length + " item(s) in your wishlist" : "Your wishlist is waiting for a little love")}><Heart/><span>Wishlist</span><i>{wishlist.length}</i></button>
-          <button className="icon-action" onClick={() => { window.location.href = "/account/orders"; }}><ShoppingBag/><span>Account</span></button>\n          <button className="icon-action cart-head" onClick={() => setCartOpen(true)}><ShoppingBag/><span>My bag</span><i>{cartCount}</i></button>
+          <button className="icon-action" onClick={() => { window.location.href = "/account/orders"; }}><ShoppingBag/><span>Account</span></button>
+          <button className="icon-action cart-head" onClick={() => setCartOpen(true)}><ShoppingBag/><span>My bag</span><i>{cartCount}</i></button>
           <button className="mobile-menu" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Toggle menu">{mobileOpen ? <X/> : <Menu/>}</button>
         </div>
       </header>
