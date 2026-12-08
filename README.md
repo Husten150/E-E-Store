@@ -32,7 +32,7 @@ A responsive kids' marketplace built with Next.js 15, TypeScript, Prisma, Neon P
 4. Create the database tables and load the starter catalogue:
 
    ```bash
-   npx prisma migrate dev --name init
+   npm run db:migrate
    npm run db:seed
    ```
 
@@ -61,7 +61,7 @@ Never expose admin credentials or database secrets in browser code.
 
 ## Deployment
 
-Deploy the repository to Vercel or another Node.js host. Configure the environment variables above, then run `npx prisma migrate deploy` against the production Neon database. Run `npm run db:seed` once if you want the starter catalogue.
+Deploy the repository to Vercel or another Node.js host. Configure the environment variables above, then run `npm run db:migrate` against the Neon database. Run `npm run db:seed` once if you want the starter catalogue.
 
 ## Important launch checklist
 
